@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>사주 계산기</title>
+<meta name="description" content="생년월일시로 보는 사주팔자와 오행, 뇌샘 물길 풀이">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://saju4-alpha.vercel.app/">
+<meta property="og:title" content="사주 계산기 · 뇌샘 물길 풀이">
+<meta property="og:description" content="생년월일시를 넣으면 사주팔자와 오행, 움직이는 뇌샘 물길을 보여 드립니다.">
+<meta property="og:image" content="https://saju4-alpha.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   /* 디자인 지침 참고: impeccable (github.com/pbakaus/impeccable) quieter · layout · adapt */
   :root {
@@ -136,6 +145,10 @@
   .spring .ar { animation-duration: var(--push); } .spring .wa { animation-duration: var(--well); }
   .spring .or { animation-duration: var(--path); } .spring .ve { animation-duration: var(--draw); }
   .springs dt b { color: var(--accent); margin-left: 10px; font-variant-numeric: tabular-nums; }
+  .share { display: block; width: 100%; max-width: 480px; margin: 40px auto 0; background: none; color: var(--accent); border: 2px solid var(--accent); }
+  .share:active { background: var(--water-soft); }
+  @media (hover: hover) { .share:hover { background: var(--water-soft); } }
+  .shared { text-align: center; margin-top: 10px; min-height: 1.75em; }
   @keyframes flow { to { stroke-dashoffset: -24; } }
   @media (prefers-reduced-motion: reduce) { .spring .flow { animation: none; } }
 </style>
@@ -282,6 +295,18 @@ $("form").addEventListener("submit", e => {
   render(r);
 });
 
+// 공유하기: 사이트 주소만 보냅니다. 생년월일과 풀이 결과는 담지 않습니다.
+$("result").addEventListener("click", async e => {
+  if (e.target.id !== "share") return;
+  const url = "https://saju4-alpha.vercel.app/";
+  if (navigator.share) {
+    try { await navigator.share({ title: "사주 계산기 · 뇌샘 물길 풀이", url }); return; }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); $("shared").textContent = "주소를 복사했습니다. 카톡 대화방에 붙여 넣으세요."; }
+  catch { $("shared").textContent = `이 주소를 복사해 보내세요: ${url}`; }
+});
+
 // 뇌샘 물길 풀이: 오행 개수를 뇌샘(뇌실)의 물길에 빗댄 문화·오락 콘텐츠. 건강 상태를 나타내지 않습니다.
 const SPRING_SVG = `<svg viewBox="0 0 380 460" role="img" aria-label="정면 그림. 4뇌샘의 물이 좌우와 뒤쪽 출구로 나와 뇌 위쪽과 척수 둘레로 퍼진다. 빨간 동맥은 맥락얼기로 들어가고, 보라색 정맥은 머리 꼭대기에서 물을 받아 내려간다.">
 <defs><marker id="flowArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.500" markerHeight="4.500" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d85a30"/></marker></defs>
@@ -394,7 +419,9 @@ function render(r) {
       <li>한국 시각으로 입력한 시각을 그대로 씁니다. 출생지에 따른 시차와 서머타임은 시주에서 보정하지 않습니다.</li>
       <li>밤 11시~12시 출생은 날짜를 다음 날로 넘기지 않습니다. 이 기준은 사주를 보는 곳마다 다를 수 있습니다.</li>
       <li>강약·격국·용신은 ssaju의 간단한 규칙으로 정한 값이라 전문가 풀이와 다를 수 있습니다. 재미와 참고용으로 봐 주세요.</li>
-    </ul>`;
+    </ul>
+    <button type="button" class="share" id="share">친구에게 공유하기</button>
+    <p class="sub shared" id="shared" role="status"></p>`;
   $("result").hidden = false;
   $("result").focus({ preventScroll: true });
   $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
