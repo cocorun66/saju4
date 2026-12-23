@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사주 계산기</title>
+<meta name="description" content="생년월일시로 보는 사주팔자와 오행, 뇌샘 물길 풀이">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://saju4-alpha.vercel.app/">
+<meta property="og:title" content="사주 계산기 · 뇌샘 물길 풀이">
+<meta property="og:description" content="생년월일시를 넣으면 사주팔자와 오행, 움직이는 뇌샘 물길을 보여 드립니다.">
+<meta property="og:image" content="https://saju4-alpha.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  /* 디자인 지침 참고: impeccable (github.com/pbakaus/impeccable) quieter · layout · adapt */
+  :root {
+    --water: #d8eaf2; --water-soft: #edf5f9; --paper: #fff; --ink: #122f3d; --sub: #405c69; --line: #c3d6df;
+    --edge: #6b8896; --accent: #0e5273; --accent-deep: #093c55; --warn: #98281d;
+    --목: #2f7653; --화: #b4443a; --토: #87631a; --금: #5e6e77; --수: #1f5583;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--edge) var(--water-soft); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-size: 1.0625rem; line-height: 1.7; word-break: keep-all;
+    font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  ::selection { background: var(--accent); color: #fff; }
+  p { margin: 0; text-wrap: pretty; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 920px; margin: 0 auto; padding-inline: 20px; }
+  .sub { color: var(--sub); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* 위: 제목과 입력 */
+  .top { background: var(--water); padding-block: 48px 56px; }
+  h1 { font-size: clamp(3rem, 14vw, 6rem); font-weight: 700; line-height: 1.1; letter-spacing: -.04em; margin: 0 0 16px; }
+  form { margin-top: 40px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px 10px; }
+  .field { min-width: 0; }
+  .field.time, fieldset, #error, button { grid-column: 1 / -1; }
+  legend, .field > span { display: block; padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 500; }
+  .field input { display: block; width: 100%; min-width: 0; height: 60px; padding: 0 14px; font: inherit; font-size: 1.25rem; color: inherit;
+    font-variant-numeric: tabular-nums; background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; caret-color: var(--accent); }
+  .field input::placeholder { color: #5f7682; opacity: 1; }
+  .field input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+  .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; gap: 10px; }
+  fieldset label { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 14px; white-space: nowrap;
+    background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+  fieldset label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+  fieldset label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  fieldset input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+  fieldset input:focus-visible { outline: 0; }
+  button { height: 64px; margin-top: 8px; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
+    font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
+  button:active { background: var(--accent-deep); }
+  label, button, summary { touch-action: manipulation; -webkit-tap-highlight-color: rgb(14 82 115 / .15); }
+  #error { color: var(--warn); font-weight: 700; }
+
+  /* 아래: 결과 */
+  #result { padding-block: 8px 24px; }
+  #result:focus { outline: 0; }
+  h2 { font-size: 1.625rem; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; margin: 64px 0 8px; }
+  .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; text-align: center; border-block: 1px solid var(--line); }
+  .pillar { padding: 16px 2px; }
+  .pillar.me { background: var(--water-soft); }
+  .pillar h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 500; color: var(--sub); }
+  .pillar.me h3 { color: var(--ink); font-weight: 700; }
+  .char { padding: 10px 0; }
+  .char b { display: block; font: 700 clamp(2.75rem, 13vw, 4.5rem)/1.15 "Noto Serif KR", "KoPubBatang Bold", "NanumMyeongjo", "AppleMyungjo", "Batang", serif; }
+  .char span { display: block; margin-top: 4px; }
+  .char small { display: block; font-size: .9375rem; color: var(--sub); }
+
+  .bars { margin: 20px 0 0; padding: 0; list-style: none; }
+  .bars li { display: grid; grid-template-columns: 4em 1fr 2.2em; align-items: center; gap: 12px; padding: 7px 0; }
+  .bars li > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .track { height: 12px; background: var(--water-soft); }
+  .track i { display: block; height: 100%; }
+  dl { margin: 20px 0 0; }
+  dl div { padding: 18px 0; border-top: 1px solid var(--line); }
+  dt { font-weight: 700; }
+  dd { margin: 0; max-width: 38em; }
+  dd small { display: block; font-size: .9375rem; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 12px 6px; border-top: 1px solid var(--line); }
+  th { font-weight: 500; font-size: .9375rem; color: var(--sub); border-top: 0; }
+  tr.now { background: var(--water); font-weight: 700; }
+  .notes { margin: 16px 0 0; padding-left: 1.2em; color: var(--sub); max-width: 42em; }
+  .notes li + li { margin-top: 8px; }
+
+  footer { padding-block: 40px 56px; color: var(--sub); font-size: .9375rem; }
+  footer a { color: var(--accent); text-underline-offset: 3px; display: inline-block; padding: 10px 4px; margin: -10px -4px; }
+  summary { cursor: pointer; padding: 10px 0; }
+  pre { white-space: pre-wrap; word-break: normal; font-size: .8125rem; line-height: 1.6; margin: 4px 0 0; }
+
+  @media (max-width: 459px) { table { font-size: .9375rem; } }
+  @media (min-width: 720px) {
+    .wrap { padding-inline: 40px; }
+    .top { padding-block: 96px 88px; }
+    form { grid-template-columns: 1fr .8fr .8fr 1.6fr; gap: 28px 16px; margin-top: 56px; }
+    .field.time { grid-column: auto; }
+    fieldset { grid-column: span 2; }
+    h2 { margin-top: 88px; font-size: 1.875rem; }
+    .pillar { padding-block: 28px; }
+    dl div { display: grid; grid-template-columns: 14em 1fr; gap: 20px; }
+    th, td { padding-inline: 12px; }
+  }
+  @media (hover: hover) { button:hover { background: var(--accent-deep); } fieldset label:hover { border-color: var(--accent); } }
+
+  /* 시안 3: 저녁 불빛 */
+  :root { color-scheme: dark; --water: #2a474b; --water-soft: #20393d; --paper: #14272b; --ink: #e9f0ee; --sub: #abc1be; --line: #355256; --edge: #7f9c9d;
+    --accent: #f2c56b; --accent-deep: #d9a945; --warn: #ffb5a6;
+    --목: #86c79a; --화: #f0968a; --토: #dcb566; --금: #c0ccd1; --수: #8dbbe8; }
+  body { line-height: 1.75; }
+  ::selection { color: #14272b; }
+  .top { background: none; }
+  .field input, fieldset label { background: #1c3438; border-radius: 14px; }
+  .field input::placeholder { color: #93acaa; }
+  button { color: #1d2a22; border-radius: 32px; }
+  .pillars { border: 0; }
+  .pillar.me { border-radius: 14px; background: var(--water); }
+  .track, .track i { border-radius: 6px; }
+  tr.now { color: var(--accent); }
+  @media (min-width: 1000px) {
+    main:has(#result:not([hidden])) { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; max-width: 1280px; margin: 0 auto; padding-inline: 40px; align-items: start; }
+    main:has(#result:not([hidden])) .wrap { padding-inline: 0; margin: 0; }
+    main:has(#result:not([hidden])) .top { padding-block: 56px; position: sticky; top: 0; }
+    main:has(#result:not([hidden])) h1 { font-size: 4.25rem; }
+    main:has(#result:not([hidden])) form { grid-template-columns: 1.4fr 1fr 1fr; gap: 20px 10px; margin-top: 32px; }
+    main:has(#result:not([hidden])) :is(.field.time, fieldset) { grid-column: 1 / -1; }
+    main:has(#result:not([hidden])) #result { padding-top: 56px; }
+    #result > h2:first-child { margin-top: 0; }
+    main:has(#result:not([hidden])) + footer { max-width: 1280px; }
+  }
+  /* 아이폰에서 시각 칸이 화면 밖으로 넘치지 않게 */
+  .field input[type=time] { -webkit-appearance: none; appearance: none; display: flex; align-items: center; max-width: 100%; }
+  .field input::-webkit-date-and-time-value { text-align: left; }
+
+  .timeRow { display: flex; gap: 10px; }
+  .timeRow > input { flex: 1; }
+  .timeRow > input:disabled { opacity: .45; }
+  .timeRow label { flex: none; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 16px; background: #1c3438; border: 1px solid var(--edge); border-radius: 14px; cursor: pointer; white-space: nowrap; }
+  .timeRow label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+  .timeRow label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .timeRow label input { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--accent); }
+  .timeRow label input:focus-visible { outline: 0; }
+  .pillar .empty { display: block; padding-top: 24px; color: var(--sub); }
+
+  /* 뇌샘 물길 풀이 */
+  .spring { margin-top: 20px; }
+  .spring svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 12px; }
+  .spring text { font-size: 14px; fill: var(--sub); }
+  .spring text.b { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  .spring text.n { font-size: 15px; font-weight: 700; fill: #042c53; text-anchor: middle; }
+  .spring .flow { animation: flow 1.6s linear infinite; }
+  .spring .ar { animation-duration: var(--push); } .spring .wa { animation-duration: var(--well); }
+  .spring .or { animation-duration: var(--path); } .spring .ve { animation-duration: var(--draw); }
+  .springs dt b { color: var(--accent); margin-left: 10px; font-variant-numeric: tabular-nums; }
+  .share { display: block; width: 100%; max-width: 480px; margin: 40px auto 0; background: none; color: var(--accent); border: 2px solid var(--accent); }
+  .share:active { background: var(--water-soft); }
+  @media (hover: hover) { .share:hover { background: var(--water-soft); } }
+  .shared { text-align: center; margin-top: 10px; min-height: 1.75em; }
+  @keyframes flow { to { stroke-dashoffset: -24; } }
+  @media (prefers-reduced-motion: reduce) { .spring .flow { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="wrap">
+  <h1>사주 계산기</h1>
+  <p class="sub">입력한 정보는 어디에도 전송되거나 저장되지 않고, 이 화면 안에서만 계산됩니다.</p>
+
+  <form id="form" novalidate>
+    <label class="field"><span>태어난 해</span><input id="year" type="number" inputmode="numeric" placeholder="1990"></label>
+    <label class="field"><span>월</span><input id="month" type="number" inputmode="numeric" placeholder="5"></label>
+    <label class="field"><span>일</span><input id="day" type="number" inputmode="numeric" placeholder="15"></label>
+    <div class="field time"><span id="timeName">태어난 시각</span>
+      <div class="timeRow"><input id="time" type="time" aria-labelledby="timeName"><label><input id="noTime" type="checkbox">모름</label></div></div>
+    <fieldset>
+      <legend>날짜 종류</legend>
+      <label><input type="radio" name="calendar" value="solar" checked>양력</label>
+      <label><input type="radio" name="calendar" value="lunar">음력</label>
+      <label id="leapBox" hidden><input id="leap" type="checkbox">윤달</label>
+    </fieldset>
+    <fieldset>
+      <legend>성별 (대운 방향 계산에 필요)</legend>
+      <label><input type="radio" name="gender" value="여">여</label>
+      <label><input type="radio" name="gender" value="남">남</label>
+    </fieldset>
+    <p id="error" role="alert" hidden></p>
+    <button type="submit">사주 보기</button>
+  </form>
+  </div></div>
+
+  <section id="result" class="wrap" tabindex="-1" aria-label="사주 결과" hidden></section>
+</main>
+
+<footer class="wrap">
+  <p>사주 계산: <a href="https://github.com/golbin/ssaju" target="_blank" rel="noopener">ssaju</a> 0.2.0 · Copyright (c) 2026 Jin · MIT License</p>
+  <details>
+    <summary>라이선스 전문 보기</summary>
+<pre>MIT License
+
+Copyright (c) 2026 Jin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </details>
+</footer>
+
+<script>
+/*!
+ssaju 0.2.0 - https://github.com/golbin/ssaju
+Modified: wrapped as a classic script (window.ssaju) so it runs from a local file.
+Modified: births from 23:00 to 23:59 keep the day pillar but take the hour pillar from the next day.
+Modified: unknownHour option leaves the hour pillar out of element counts and readings.
+
+MIT License
+
+Copyright (c) 2026 Jin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+window.ssaju=(function(){
+var e=["hour","day","month","year"],n={hour:"시주",day:"일주",month:"월주",year:"연주"};function t(e){return String(e).padStart(2,"0")}function r(e){return"양"===e?"+":"-"}function a(e,n,t){let a=e.pillarDetails[n];return"stem"===t?`${a.stem}(${a.stemKo})${a.element.stem}${r(a.yinYang.stem)}`:`${a.branch}(${a.branchKo})${a.element.branch}${r(a.yinYang.branch)}`}function o(e,n){return`${e} ${n.join(" | ")}`}var l=["방합","삼합","반합","육합","충","형","파","해","원진","귀문"],i=[{key:"충",label:"지지 충",weight:5,note:"급변/충돌 가능성"},{key:"형",label:"지지 형",weight:4.5,note:"긴장/소모 누적 가능성"},{key:"파",label:"지지 파",weight:3.5,note:"관계 균열/계획 변동 가능성"},{key:"해",label:"지지 해",weight:3,note:"오해/소통 불일치 가능성"},{key:"원진",label:"지지 원진",weight:2.8,note:"감정적 피로 누적 가능성"},{key:"귀문",label:"지지 귀문",weight:2.8,note:"심리적 예민/내적 갈등 가능성"},{key:"삼합",label:"지지 삼합",weight:2.6,note:"기운 결집/확장 포인트"},{key:"방합",label:"지지 방합",weight:2.4,note:"방향성/세력화 포인트"},{key:"육합",label:"지지 육합",weight:2.2,note:"협력/완충 포인트"},{key:"반합",label:"지지 반합",weight:1.8,note:"조건부 협력 포인트"}];function s(e){return e.split(",").map(e=>e.trim()).filter(Boolean)}function u(e){let n=new Set;for(let t of Object.values(e))if(t)for(let e of s(t))n.add(e);return Array.from(n).join(", ")}function h(n){let t={목:0,화:0,토:0,금:0,수:0},r={목:0,화:0,토:0,금:0,수:0};for(let a of e){let e=n.pillarDetails[a];e.element.stem&&t[e.element.stem]++,e.element.branch&&r[e.element.branch]++}return{stem:t,branch:r}}var m="Asia/Seoul",c=[{start:{year:1960,month:5,day:1,hour:0,minute:0},end:{year:1960,month:9,day:13,hour:0,minute:0}},{start:{year:1987,month:5,day:10,hour:2,minute:0},end:{year:1987,month:10,day:11,hour:3,minute:0}},{start:{year:1988,month:5,day:8,hour:2,minute:0},end:{year:1988,month:10,day:9,hour:3,minute:0}}],d=["갑","을","병","정","무","기","경","신","임","계"],g=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"],y=["자","축","인","묘","진","사","오","미","신","유","술","해"],f=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"],$=Object.fromEntries(d.map((e,n)=>[e,g[n]])),b=Object.fromEntries(y.map((e,n)=>[e,f[n]])),p=Object.fromEntries(f.map((e,n)=>[e,y[n]])),w={甲:"목",乙:"목",丙:"화",丁:"화",戊:"토",己:"토",庚:"금",辛:"금",壬:"수",癸:"수"},S={子:"수",丑:"토",寅:"목",卯:"목",辰:"토",巳:"화",午:"화",未:"토",申:"금",酉:"금",戌:"토",亥:"수"},T={甲:"양",乙:"음",丙:"양",丁:"음",戊:"양",己:"음",庚:"양",辛:"음",壬:"양",癸:"음"},v={子:"양",丑:"음",寅:"양",卯:"음",辰:"양",巳:"음",午:"양",未:"음",申:"양",酉:"음",戌:"양",亥:"음"},D={甲:{甲:"비견",乙:"겁재",丙:"식신",丁:"상관",戊:"편재",己:"정재",庚:"편관",辛:"정관",壬:"편인",癸:"정인"},乙:{甲:"겁재",乙:"비견",丙:"상관",丁:"식신",戊:"정재",己:"편재",庚:"정관",辛:"편관",壬:"정인",癸:"편인"},丙:{甲:"편인",乙:"정인",丙:"비견",丁:"겁재",戊:"식신",己:"상관",庚:"편재",辛:"정재",壬:"편관",癸:"정관"},丁:{甲:"정인",乙:"편인",丙:"겁재",丁:"비견",戊:"상관",己:"식신",庚:"정재",辛:"편재",壬:"정관",癸:"편관"},戊:{甲:"편관",乙:"정관",丙:"편인",丁:"정인",戊:"비견",己:"겁재",庚:"식신",辛:"상관",壬:"편재",癸:"정재"},己:{甲:"정관",乙:"편관",丙:"정인",丁:"편인",戊:"겁재",己:"비견",庚:"상관",辛:"식신",壬:"정재",癸:"편재"},庚:{甲:"편재",乙:"정재",丙:"편관",丁:"정관",戊:"편인",己:"정인",庚:"비견",辛:"겁재",壬:"식신",癸:"상관"},辛:{甲:"정재",乙:"편재",丙:"정관",丁:"편관",戊:"정인",己:"편인",庚:"겁재",辛:"비견",壬:"상관",癸:"식신"},壬:{甲:"식신",乙:"상관",丙:"편재",丁:"정재",戊:"편관",己:"정관",庚:"편인",辛:"정인",壬:"비견",癸:"겁재"},癸:{甲:"상관",乙:"식신",丙:"정재",丁:"편재",戊:"정관",己:"편관",庚:"정인",辛:"편인",壬:"겁재",癸:"비견"}},k={子:{여기:null,중기:null,정기:"癸"},丑:{여기:"癸",중기:"辛",정기:"己"},寅:{여기:"戊",중기:"丙",정기:"甲"},卯:{여기:null,중기:null,정기:"乙"},辰:{여기:"乙",중기:"癸",정기:"戊"},巳:{여기:"戊",중기:"庚",정기:"丙"},午:{여기:null,중기:"己",정기:"丁"},未:{여기:"丁",중기:"乙",정기:"己"},申:{여기:"戊",중기:"壬",정기:"庚"},酉:{여기:null,중기:null,정기:"辛"},戌:{여기:"辛",중기:"丁",정기:"戊"},亥:{여기:null,중기:"甲",정기:"壬"}},j={甲:["장생","목욕","관대","건록","제왕","쇠","병","사","묘","절","태","양"],乙:["양","태","절","묘","사","병","쇠","제왕","건록","관대","목욕","장생"],丙:["태","양","장생","목욕","관대","건록","제왕","쇠","병","사","묘","절"],丁:["절","묘","사","병","쇠","제왕","건록","관대","목욕","장생","양","태"],戊:["태","양","장생","목욕","관대","건록","제왕","쇠","병","사","묘","절"],己:["절","묘","사","병","쇠","제왕","건록","관대","목욕","장생","양","태"],庚:["사","병","쇠","제왕","건록","관대","목욕","장생","양","태","절","묘"],辛:["장생","목욕","관대","건록","제왕","쇠","병","사","묘","절","태","양"],壬:["건록","관대","목욕","장생","양","태","절","묘","사","병","쇠","제왕"],癸:["관대","목욕","장생","양","태","절","묘","사","병","쇠","제왕","건록"]},M={甲:{strong:["庚","丁","癸"],weak:["癸","丙","己"]},乙:{strong:["辛","丙","戊"],weak:["癸","丙","己"]},丙:{strong:["壬","己","庚"],weak:["甲","庚","壬"]},丁:{strong:["癸","庚","甲"],weak:["甲","庚","壬"]},戊:{strong:["甲","癸","丙"],weak:["丙","癸","甲"]},己:{strong:["甲","癸","丙"],weak:["丙","癸","甲"]},庚:{strong:["丁","甲","壬"],weak:["己","丙","癸"]},辛:{strong:["壬","甲","己"],weak:["戊","壬","丙"]},壬:{strong:["戊","丙","甲"],weak:["庚","乙","丁"]},癸:{strong:["戊","丙","辛"],weak:["庚","甲","丁"]}},C={천을귀인:{甲戊庚:["丑","未"],乙己:["子","申"],丙丁:["亥","酉"],壬癸:["卯","巳"],辛:["寅","午"]},월덕귀인:{寅午戌:"丙",申子辰:"壬",巳酉丑:"庚",亥卯未:"甲"},천덕귀인:{正月:"丁",二月:"申",三月:"壬",四月:"辛",五月:"亥",六月:"甲",七月:"癸",八月:"寅",九月:"丙",十月:"乙",十一月:"巳",十二月:"庚"},양인:{甲:"卯",乙:"寅",丙:"午",丁:"巳",戊:"午",己:"巳",庚:"酉",辛:"申",壬:"子",癸:"亥"},겁살:{申子辰:"巳",寅午戌:"亥",巳酉丑:"寅",亥卯未:"申"},화개:{申子辰:"辰",寅午戌:"戌",巳酉丑:"丑",亥卯未:"未"}},E={1:"寅",2:"卯",3:"辰",4:"巳",5:"午",6:"未",7:"申",8:"酉",9:"戌",10:"亥",11:"子",12:"丑"},x={0:2,1:4,2:6,3:8,4:0,5:2,6:4,7:6,8:8,9:0},A=["인월(1월)","묘월(2월)","진월(3월)","사월(4월)","오월(5월)","미월(6월)","신월(7월)","유월(8월)","술월(9월)","해월(10월)","자월(11월)","축월(12월)"],G=["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","十一月","十二月"],z={寅:1,卯:2,辰:3,巳:4,午:5,未:6,申:7,酉:8,戌:9,亥:10,子:11,丑:12},U=[315,345,15,45,75,105,135,165,195,225,255,285],B={315:35.85,345:65.5,15:95,45:125.5,75:156,105:187,135:219,165:251,195:283,225:315,255:340,285:5};function Y(e,n){return(e%n+n)%n}var I=[19416,19168,42352,21717,53856,55632,91476,22176,39632,21970,19168,42422,42192,53840,119381,46400,54944,44450,38320,84343,18800,42160,46261,27216,27968,109396,11104,38256,21234,18800,25958,54432,59984,28309,23248,11104,100067,37600,116951,51536,54432,120998,46416,22176,107956,9680,37584,53938,43344,46423,27808,46416,86869,19872,42416,83315,21168,43432,59728,27296,44710,43856,19296,43748,42352,21088,62051,55632,23383,22176,38608,19925,19152,42192,54484,53840,54616,46400,46752,103846,38320,18864,43380,42160,45690,27216,27968,44870,43872,38256,19189,18800,25776,29859,59984,27480,21952,43872,38613,37600,51552,55636,54432,55888,30034,22176,43959,9680,37584,51893,43344,46240,47780,44368,21977,19360,42416,86390,21168,43312,31060,27296,44368,23378,19296,42726,42208,53856,60005,54576,23200,30371,38608,19195,19152,42192,118966,53840,54560,56645,46496,22224,21938,18864,42359,42160,43600,111189,27936,44448,84835,37744,18936,18800,25776,92326,59984,27424,108228,43744,41696,53987,51552,54615,54432,55888,23893,22176,42704,21972,21200,43448,43344,46240,46758,44368,21920,43940,42416,21168,45683,26928,29495,27296,44368,84821,19296,42352,21732,53600,59752,54560,55968,92838,22224,19168,43476,41680,53584,62034,54560];function O(e,n,t){let r=new Date(Date.UTC(e,n-1,t));return r.getUTCFullYear()===e&&r.getUTCMonth()+1===n&&r.getUTCDate()===t}var R={year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23",hour12:!1},N=new Map;function K(e){let n=N.get(e);if(n)return n;let t=new Intl.DateTimeFormat("en-CA",{...R,timeZone:e});return N.set(e,t),t}function F(e,n){let t=K(n).formatToParts(e),r={};for(let e of t)"literal"!==e.type&&(r[e.type]=parseInt(e.value,10));return{year:r.year,month:r.month,day:r.day,hour:r.hour,minute:r.minute,second:r.second}}function L(e,n){return F(e,n)}function _(e,n){let t=F(e,n);return(Date.UTC(t.year,(t.month||1)-1,t.day||1,t.hour||0,t.minute||0,t.second||0)-e.getTime())/6e4}function P(e){let n=348;for(let t=32768;t>8;t>>=1)n+=I[e-1900]&t?1:0;return n+Z(e)}function H(e){return 15&I[e-1900]}function Z(e){return H(e)?65536&I[e-1900]?30:29:0}function q(e,n){return I[e-1900]&65536>>n?30:29}function J(e,n,t,r){if(e<1900||e>2099)throw new Error("lunar year must be between 1900 and 2099");if(n<1||n>12)throw new Error("lunar month must be between 1 and 12");if(t<1||t>30)throw new Error("lunar day must be between 1 and 30");let a=H(e);if(r&&a!==n)throw new Error(`lunar leap month mismatch: year ${e} leap month is ${a||"none"}`);let o=r?Z(e):q(e,n);if(t>o)throw new Error(`invalid lunar day: ${e}-${n}${r?" (leap)":""} has at most ${o} days`);let l=Date.UTC(1900,0,31),i=0;for(let n=1900;n<e;n++)i+=P(n);let s=a,u=!1;for(let t=1;t<n;t++)s>0&&t===s&&!u?(i+=Z(e),u=!0,t--):i+=q(e,t);r&&s===n&&(i+=q(e,n)),i+=t-1;let h=new Date(l+864e5*i);return{year:h.getUTCFullYear(),month:h.getUTCMonth()+1,day:h.getUTCDate()}}function Q(e,n,t){if(e<1900||e>2099)throw new Error("solar year must be between 1900 and 2099");if(n<1||n>12)throw new Error("solar month must be between 1 and 12");if(t<1||t>31)throw new Error("solar day must be between 1 and 31");if(!O(e,n,t))throw new Error("invalid solar date");let r=Date.UTC(1900,0,31),a=Date.UTC(e,n-1,t),o=1900,l=Math.floor((a-r)/864e5);for(let e=1900;e<2100&&l>0;e++){let n=P(e);if(l<n){o=e;break}l-=n}let i=H(o),s=1,u=!1;for(let e=1;e<=12&&l>0;e++){let n;if(i>0&&e===i+1&&!u?(n=Z(o),u=!0,e--):(n=q(o,e),u=!1),l<n){s=e;break}l-=n}return{year:o,month:s,day:l+1,isLeapMonth:u}}function V(e,n){return e.year!==n.year?e.year-n.year:e.month!==n.month?e.month-n.month:e.day!==n.day?e.day-n.day:e.hour!==n.hour?e.hour-n.hour:e.minute-n.minute}function W(e,n,t,r,a){let o=function(e){return c.some(({start:n,end:t})=>V(e,n)>=0&&V(e,t)<0)}({year:e,month:n,day:t,hour:r,minute:a})?60:0,l=540+o,i=Date.UTC(e,n-1,t,r,a)-60*l*1e3;return new Date(i)}function X(e){let n=(function(e){return e.getTime()/864e5+2440587.5}(e)-2451545)/36525,t=(357.52911+35999.05029*n-1537e-7*n*n-48e-8*n*n*n)*Math.PI/180;return Y(280.46646+36000.76983*n+3032e-7*n*n+((1.914602-.004817*n-14e-6*n*n)*Math.sin(t)+(.019993-101e-6*n)*Math.sin(2*t)+289e-6*Math.sin(3*t))-.00569-.00478*Math.sin((125.04-1934.136*n)*Math.PI/180),360)}function ee(e){let n=e%360;return n>180&&(n-=360),n<-180&&(n+=360),n}var ne=new Map;function te(e,n,t){let r=`${e}:${n}`,a=ne.get(r);if(a)return new Date(a.getTime());let o=Date.UTC(e,0,1),l=new Date(o+864e5*t);for(let e=0;e<15;e++){let e=ee(n-X(l));if(Math.abs(e)<1e-6)break;let t=e/360*365.2422;l=new Date(l.getTime()+864e5*t)}return ne.set(r,l),new Date(l.getTime())}function re(e){let n=[];for(let t of U)n.push(te(e,t,B[t]??35.85));return n.sort((e,n)=>e.getTime()-n.getTime()),n}var ae=new Map;function oe(e){let{hour:n,minute:t}=e,{year:r,month:a,day:o}=e,l=function(e,n,t,r,a){let o=W(e,n,t,r,a),l=function(e){let n=ae.get(e);if(n)return new Date(n.getTime());let t=te(e,315,B[315]);return ae.set(e,t),new Date(t.getTime())}(e);return o.getTime()<l.getTime()?e-1:e}(r,a,o,n,t),i=function(e,n,t,r,a){let o=Y(X(W(e,n,t,r,a))-315,360);return Math.floor(o/30)}(r,a,o,n,t),s=function(e){return{heavenlyStem:d[Y(e-4,10)],earthlyBranch:y[Y(e-4,12)]}}(l),u=function(e,n){let t=Y(e-4,10),r=Y(x[t]+n,10);return{heavenlyStem:d[r],earthlyBranch:p[E[n+1]||"寅"]}}(l,i),h=function(e,n,t){let r=Date.UTC(1992,9,24),a=Date.UTC(e,n-1,t),o=((9+Math.floor((a-r)/864e5))%60+60)%60;return{heavenlyStem:d[o%10],earthlyBranch:y[o%12]}}(r,a,o),m=function(e,n,t){let r=n;23===n&&(r=0);let a=Math.floor((60*r+t+60)/120)%12,o=((d.indexOf(e.heavenlyStem)+(23===n?1:0))%5*2+a)%10;return{heavenlyStem:d[o],earthlyBranch:y[a]}}(h,n,t);return{year:s,month:u,day:h,hour:m}}var le=["hour","day","month","year"];function ie(e,n){let t=$[e]||e,r=b[n]||n;return{stem:t,branch:r,stemKo:e,branchKo:n,stemIdx:g.indexOf(t),branchIdx:f.indexOf(r),element:{stem:w[t],branch:S[r]},yinYang:{stem:T[t],branch:v[r]},hiddenStems:{여기:k[r]?.여기||null,중기:k[r]?.중기||null,정기:k[r]?.정기||null}}}function se(e,n){return D[e]?.[n]||""}function ue(e){let n={};for(let t of le)n[t]=e(t);return n}var he=["장생","목욕","관대","건록","제왕","쇠","병","사","묘","절","태","양"],me={甲:"亥",乙:"午",丙:"寅",丁:"酉",戊:"寅",己:"酉",庚:"巳",辛:"子",壬:"申",癸:"卯"};function ce(e,n,t="bong"){let r=f.indexOf(n);if(r<0)return"";if("bong"===t){let n=f.indexOf(me[e]);if(n<0)return"";let t=Y("양"===T[e]?r-n:n-r,12);return he[t]||""}return j[e]?.[r]||""}var de=["화개살","겁살","재살","천살","지살","년살","월살","망신살","장성살","반안살","역마살","육해살"],ge=[{branches:["申","子","辰"],start:"辰"},{branches:["寅","午","戌"],start:"戌"},{branches:["亥","卯","未"],start:"未"},{branches:["巳","酉","丑"],start:"丑"}],ye={甲:["丑","未"],乙:["子","申"],丙:["亥","酉"],丁:["亥","酉"],戊:["丑","未"],己:["子","申"],庚:["丑","未"],辛:["寅","午"],壬:["卯","巳"],癸:["卯","巳"]},fe={寅:"申",申:"寅",巳:"亥",亥:"巳",子:"午",午:"子",卯:"酉",酉:"卯",辰:"戌",戌:"辰",丑:"未",未:"丑"},$e={寅:"卯",午:"卯",戌:"卯",申:"酉",子:"酉",辰:"酉",巳:"午",酉:"午",丑:"午",亥:"子",卯:"子",未:"子"},be={寅:"戌",午:"戌",戌:"戌",申:"辰",子:"辰",辰:"辰",巳:"丑",酉:"丑",丑:"丑",亥:"未",卯:"未",未:"未"};function pe(e,n){let t=f.indexOf(n);if(t<0)return"";let r=ge.find(({branches:n})=>n.includes(e));if(!r)return"";let a=f.indexOf(r.start);return a<0?"":de[Y(t-a,12)]||""}function we(e,n,t){let r=[];return function(e){return ye[e]||[]}(e).includes(t)&&r.push("천을귀인"),function(e){return fe[e]||""}(n)===t&&r.push("역마살"),function(e){return $e[e]||""}(n)===t&&r.push("도화살"),function(e){return be[e]||""}(n)===t&&r.push("화개살"),r}function Se(e,n,t){e[n]=e[n]?`${e[n]}, ${t}`:t}var Te=[{key:"육합",suffix:"육합",pairs:[["子","丑"],["寅","亥"],["卯","戌"],["辰","酉"],["巳","申"],["午","未"]]},{key:"충",suffix:"충",pairs:[["子","午"],["丑","未"],["寅","申"],["卯","酉"],["辰","戌"],["巳","亥"]]},{key:"형",suffix:"형",pairs:[["子","卯"],["寅","巳"],["巳","申"],["申","寅"],["丑","戌"],["戌","未"],["未","丑"]]},{key:"파",suffix:"파",pairs:[["子","酉"],["丑","辰"],["寅","亥"],["卯","午"],["巳","申"],["未","戌"]]},{key:"해",suffix:"해",pairs:[["子","未"],["丑","午"],["寅","巳"],["卯","辰"],["申","亥"],["酉","戌"]]},{key:"원진",suffix:"원진",pairs:[["子","未"],["丑","午"],["寅","酉"],["卯","申"],["辰","亥"],["巳","戌"]]},{key:"귀문",suffix:"귀문",pairs:[["子","卯"],["丑","寅"],["午","酉"],["未","申"],["辰","巳"],["戌","亥"]]}],ve=[{branches:["申","子","辰"],element:"수국"},{branches:["寅","午","戌"],element:"화국"},{branches:["巳","酉","丑"],element:"금국"},{branches:["亥","卯","未"],element:"목국"}],De=[{branches:["寅","卯","辰"],name:"동방목국"},{branches:["巳","午","未"],name:"남방화국"},{branches:["申","酉","戌"],name:"서방금국"},{branches:["亥","子","丑"],name:"북방수국"}];function ke(e,n,t){return e===t[0]&&n===t[1]||e===t[1]&&n===t[0]}function je(c){let d=function(e){let n=void 0===e.now?void 0:new Date(e.now);return{year:e.year,month:e.month,day:e.day,hour:e.hour??12,minute:e.minute??0,gender:e.gender??"여",calendar:e.calendar??"solar",leap:e.leap??!1,timezone:e.timezone??m,longitude:e.longitude,applyLocalMeanTime:e.applyLocalMeanTime??!1,unknownHour:e.unknownHour??!1,now:n}}(c);!function(e){if("남"!==e.gender&&"여"!==e.gender)throw new Error("gender must be '남' or '여'");if("solar"!==e.calendar&&"lunar"!==e.calendar)throw new Error("calendar must be 'solar' or 'lunar'");if(!function(e){try{return K(e),!0}catch{return!1}}(e.timezone))throw new Error("timezone must be a valid IANA timezone string");if(e.now&&Number.isNaN(e.now.getTime()))throw new Error("now must be a valid Date");if(!Number.isInteger(e.year)||e.year<1900||e.year>2099)throw new Error("year must be an integer between 1900 and 2099");if(!Number.isInteger(e.month)||e.month<1||e.month>12)throw new Error("month must be an integer between 1 and 12");if(!Number.isInteger(e.day)||e.day<1||e.day>31)throw new Error("day must be an integer between 1 and 31");if(!Number.isInteger(e.hour)||e.hour<0||e.hour>23)throw new Error("hour must be an integer between 0 and 23");if(!Number.isInteger(e.minute)||e.minute<0||e.minute>59)throw new Error("minute must be an integer between 0 and 59");if("number"==typeof e.longitude&&(Number.isNaN(e.longitude)||e.longitude<-180||e.longitude>180))throw new Error("longitude must be between -180 and 180");if("solar"===e.calendar&&!O(e.year,e.month,e.day))throw new Error("invalid solar date")}(d);let y=function(e){let{calendar:n,leap:t,timezone:r,year:a,month:o,day:l,hour:i,minute:s,longitude:u,applyLocalMeanTime:h}=e,c={year:a,month:o,day:l};"lunar"===n&&(c=J(a,o,l,t));let d=function(e,n){let t=Date.UTC(e.year,e.month-1,e.day,e.hour,e.minute,0),r=new Date(t);for(let e=0;e<5;e++){let e=_(r,n),a=new Date(t-60*e*1e3);if(Math.abs(a.getTime()-r.getTime())<1e3){r=a;break}r=a}return r}({year:c.year,month:c.month,day:c.day,hour:i,minute:s},r),g=L(d,m),y=function(e,n){if(e===m)return 135;let t=n.getUTCFullYear(),r=new Date(Date.UTC(t,0,1)),a=new Date(Date.UTC(t,6,1)),o=_(r,e),l=_(a,e);return Math.min(o,l)/4}(r,d),f="number"!=typeof u||Number.isNaN(u)?r===m?126.9784:y:u,$=h?function(e,n,t){let r=4*(n-t),a=324e5,o=Date.UTC(e.year,e.month-1,e.day,e.hour,e.minute)-a,l=new Date(o+60*r*1e3+a);return{year:l.getUTCFullYear(),month:l.getUTCMonth()+1,day:l.getUTCDate(),hour:l.getUTCHours(),minute:l.getUTCMinutes()}}({year:g.year,month:g.month,day:g.day,hour:g.hour,minute:g.minute},f,y):void 0;return{solar:c,kst:{year:g.year,month:g.month,day:g.day,hour:g.hour,minute:g.minute},calculation:$?{year:$.year,month:$.month,day:$.day,hour:$.hour,minute:$.minute}:{year:g.year,month:g.month,day:g.day,hour:g.hour,minute:g.minute},localMeanTime:$?{year:$.year,month:$.month,day:$.day,hour:$.hour,minute:$.minute,longitude:f,offsetMinutes:4*(f-y),standardLongitude:y}:void 0}}({calendar:d.calendar,leap:d.leap,timezone:d.timezone,longitude:d.longitude,year:d.year,month:d.month,day:d.day,hour:d.hour,minute:d.minute,applyLocalMeanTime:d.applyLocalMeanTime}),T=y.calculation,v=oe({year:T.year,month:T.month,day:T.day,hour:T.hour,minute:T.minute}),D=d.now?new Date(d.now):new Date,j=function(e){let n=L(e?new Date(e):new Date,m);return{year:n.year,month:n.month,day:n.day}}(D),E=function(e){let{fourPillars:n,normalizedBirth:t,normalizedInput:r,currentDate:a}=e,o=a.year,l=ie(n.year.heavenlyStem,n.year.earthlyBranch),i=ie(n.month.heavenlyStem,n.month.earthlyBranch),s=ie(n.day.heavenlyStem,n.day.earthlyBranch),u=ie(n.hour.heavenlyStem,n.hour.earthlyBranch),h={year:l.stem+l.branch,month:i.stem+i.branch,day:s.stem+s.branch,hour:u.stem+u.branch},m={year:l,month:i,day:s,hour:u},c=s.stem,d=s.branch,y=function(e,n){let t=Y(n-e,12),r=Y(t+10,12),a=Y(t+11,12);return{branches:[f[r],f[a]],branchesKo:[p[f[r]],p[f[a]]]}}(s.stemIdx,s.branchIdx),$={year:{stem:se(c,l.stem),branch:se(c,l.hiddenStems.정기||"")},month:{stem:se(c,i.stem),branch:se(c,i.hiddenStems.정기||"")},day:{stem:"(일간)",branch:se(c,s.hiddenStems.정기||"")},hour:{stem:se(c,u.stem),branch:se(c,u.hiddenStems.정기||"")}},b={bong:ue(e=>ce(c,m[e].branch,"bong")),geo:ue(e=>ce(c,m[e].branch,"geo"))},T=[u.branch,s.branch,i.branch,l.branch],v=function(e){let n=[],t=[["甲","己"],["乙","庚"],["丙","辛"],["丁","壬"],["戊","癸"]],r=["토","금","수","목","화"],a=[["甲","庚"],["乙","辛"],["丙","壬"],["丁","癸"],["戊","甲"],["己","乙"]],o=["hour","day","month","year"];for(let l=0;l<e.length;l++)for(let i=l+1;i<e.length;i++){for(let a=0;a<t.length;a++){let s=t[a];(e[l]===s[0]&&e[i]===s[1]||e[l]===s[1]&&e[i]===s[0])&&n.push({type:"합",pillars:[o[l],o[i]],desc:`${e[l]}${e[i]} 합 → ${r[a]}`,stems:[e[l],e[i]]})}for(let t of a)(e[l]===t[0]&&e[i]===t[1]||e[l]===t[1]&&e[i]===t[0])&&n.push({type:"충",pillars:[o[l],o[i]],desc:`${e[l]}${e[i]} 충`,stems:[e[l],e[i]]})}return n}([u.stem,s.stem,i.stem,l.stem]),D=function(e){let n={지장간:{},방합:{},삼합:{},반합:{},육합:{},충:{},형:{},파:{},해:{},원진:{},귀문:{}},t=["hour","day","month","year"];for(let r=0;r<t.length;r++){let a=k[e[r]];if(!a)continue;let o=[];a.여기&&o.push(`여기:${a.여기}`),a.중기&&o.push(`중기:${a.중기}`),a.정기&&o.push(`정기:${a.정기}`),n.지장간[t[r]]=o.join(" ")}for(let r=0;r<e.length;r++)for(let a=r+1;a<e.length;a++){let o=e[r],l=e[a],i=t[r],s=t[a];for(let e of Te)for(let t of e.pairs){if(!ke(o,l,t))continue;let r=`${o}${l} ${e.suffix}`;Se(n[e.key],i,r),Se(n[e.key],s,r);break}}for(let r of ve){let a=e.map((e,n)=>r.branches.includes(e)?n:-1).filter(e=>e>=0),o=new Set(a.map(n=>e[n])),l=r.branches.filter(e=>o.has(e));if(l.length>=3){let e=`${l.join("")} 삼합 ${r.element}`;for(let r of a){let a=t[r];a&&Se(n.삼합,a,e)}}else if(2===l.length){let e=`${l.join("")} 반합 → ${r.element}`;for(let r of a){let a=t[r];a&&Se(n.반합,a,e)}}}for(let r of De){let a=e.map((e,n)=>r.branches.includes(e)?n:-1).filter(e=>e>=0),o=new Set(a.map(n=>e[n])),l=r.branches.filter(e=>o.has(e));if(l.length>=3){let e=`${l.join("")} 방합 ${r.name}`;for(let r of a){let a=t[r];a&&Se(n.방합,a,e)}}}return n}(T),j=ue(e=>({twelveSal:pe(l.branch,m[e].branch),specialSals:we(s.stem,s.branch,m[e].branch)})),E=function(e){let n={목:0,화:0,토:0,금:0,수:0},t=[e.year.stem,e.month.stem,e.day.stem,e.hour.stem],r=[e.year.branch,e.month.branch,e.day.branch,e.hour.branch];for(let e of t){let t=w[e];t&&n[t]++}for(let e of r){let t=S[e];t&&n[t]++}return n}({year:{stem:l.stem,branch:l.branch},month:{stem:i.stem,branch:i.branch},day:{stem:s.stem,branch:s.branch},hour:r.unknownHour?{}:{stem:u.stem,branch:u.branch}}),U=function(e,n){let t=n.year-e.year;return n.month>e.month||n.month===e.month&&n.day>=e.day||t--,t}(t.solar,a),B=function(e){let n=g.indexOf(e.yearStem),t=(n>=0?n:0)%2==0,r="남"===e.gender,a=t&&r||!t&&!r,o=W(e.birthCalculation.year,e.birthCalculation.month,e.birthCalculation.day,e.birthCalculation.hour,e.birthCalculation.minute),l=function(e,n){let t=e.getUTCFullYear(),r=[];for(let e=t-1;e<=t+2;e++)r.push(...re(e));if(r.sort((e,n)=>e.getTime()-n.getTime()),n){for(let n of r)if(n.getTime()>e.getTime())return n}else for(let n=r.length-1;n>=0;n--)if(r[n].getTime()<=e.getTime())return r[n];return r[Math.floor(r.length/2)]??new Date(e)}(o,a),i=Math.abs((l.getTime()-o.getTime())/864e5),s=Math.round(i/3);s<1&&(s=1),s>10&&(s=10);let u=g.indexOf(e.monthStem),h=f.indexOf(e.monthBranch),m=[];for(let n=0;n<10;n++){let t=a?n+1:-(n+1),r=Y(u+t,10),o=Y(h+t,12),l=g[r],i=f[o],c=s+10*n,d=ce(e.dayStem,i,"bong");m.push({age_range:`${c}`,startAge:c,endAge:c+9,ganzhi:l+i,stem:l,branch:i,stemIdx:r,branchIdx:o,startYear:e.birthSolar.year+c,stemTenGod:se(e.dayStem,l),branchTenGod:se(e.dayStem,k[i]?.정기||""),stage12:d,"12unsung":d,sal:we(e.dayStem,e.dayBranch,i)})}let c=null;for(let n of m)if(e.currentAge>=n.startAge&&e.currentAge<=n.endAge){c=n;break}return{startAge:s,startAgePrecise:Number((i/3).toFixed(4)),list:m,current:c,basis:{direction:a?"forward":"backward",birthUtc:o.toISOString(),targetTermUtc:l.toISOString(),diffDays:Number(i.toFixed(6))}}}({yearStem:l.stem,monthStem:i.stem,monthBranch:i.branch,gender:r.gender,birthSolar:t.solar,birthCalculation:t.calculation,dayStem:c,dayBranch:d,currentAge:U}),I=function(e,n,t=10){let r=[],a=Math.floor(t/2);for(let o=0;o<t;o++){let t=e-a+o,l=Y(t-4,10),i=Y(t-4,12),s=g[l],u=f[i];r.push({year:t,ganzhi:s+u,stem:s,branch:u,tenGodStem:se(n,s),tenGodBranch:se(n,k[u]?.정기||""),stage12:ce(n,u,"bong")})}return r}(o,c),O=function(e,n){let t=Y(e-4,10),r=x[t],a=[];for(let e=0;e<12;e++){let t=g[(r+e)%10],o=f[(2+e)%12],l=A[e],i=se(n,t),s=se(n,k[o]?.정기||""),u=ce(n,o,"bong");a.push({month:e+1,monthName:l,month_name:l,ganzhi:t+o,stem:t,branch:o,stemTenGod:i,stem_tengod:i,branchTenGod:s,branch_tengod:s,stage12:u,"12unsung":u})}return a}(o,c),R=function(e,n,t){let r=w[e];if(!r)return{strength:"neutral",score:50};let a=50;S[n]===r&&(a+=20),a+=10*(t[r]||0),a+=8*(t[{목:"수",화:"목",토:"화",금:"토",수:"금"}[r]]||0),a-=8*(t[{목:"금",화:"수",토:"목",금:"화",수:"토"}[r]]||0);let o=ce(e,n,"bong");return("건록"===o||"제왕"===o)&&(a+=15),("사"===o||"절"===o||"묘"===o)&&(a-=15),a>=70?{strength:"strong",score:a}:a<=30?{strength:"weak",score:a}:{strength:"neutral",score:a}}(s.stem,i.branch,E),N=function(e,n){return n>=85?"종왕격":n<=15?"종약격":["정관","편관"].includes(e)?"관격":["정재","편재"].includes(e)?"재격":["정인","편인"].includes(e)?"인수격":["식신","상관"].includes(e)?"식상격":["비견","겁재"].includes(e)?"비겁격":"기타"}($.month.stem,R.score),K=function(e,n,t){let r=M[e];return r?"종왕격"===t?r.weak:"종약격"===t?r.strong:"strong"===n?r.weak:r.strong:[]}(c,R.strength,N),F=function(e,n,t,r,a){let o,l=[],i=[],s=[e,n,t,r];if(["甲","戊","庚"].includes(a)?o=C.천을귀인.甲戊庚:["乙","己"].includes(a)?o=C.천을귀인.乙己:["丙","丁"].includes(a)?o=C.천을귀인.丙丁:["壬","癸"].includes(a)?o=C.천을귀인.壬癸:"辛"===a&&(o=C.천을귀인.辛),o)for(let e of s)o.includes(e)&&l.push("천을귀인");for(let[e,t]of Object.entries(C.월덕귀인))e.includes(n)&&t===a&&l.push("월덕귀인");let u=z[n];if(u){let e=C.천덕귀인[G[u-1]];e&&e===a&&l.push("천덕귀인")}let h=C.양인[a];h&&t===h&&i.push("양인");for(let[e,n]of Object.entries(C.화개))e.includes(t)&&s.includes(n)&&l.push("화개");for(let[e,n]of Object.entries(C.겁살))e.includes(t)&&s.includes(n)&&i.push("겁살");return{gilsin:[...new Set(l)],hyungsin:[...new Set(i)]}}(l.branch,i.branch,s.branch,r.unknownHour?"":u.branch,s.stem),L=function(e){let n="";switch(e.geukguk){case"관격":n+="관격으로 분류됩니다. 공적 책임과 원칙을 살릴수록 운이 열립니다.\n";break;case"재격":n+="재격 구조입니다. 현실 감각과 자원 운용력이 핵심 강점입니다.\n";break;case"인수격":n+="인수격 구조입니다. 학습, 연구, 문서, 상담 영역에서 장점이 큽니다.\n";break;case"식상격":n+="식상격 구조입니다. 표현력과 창의성의 발현이 중요합니다.\n";break;case"비겁격":n+="비겁격 구조입니다. 추진력은 강하지만 협업 균형 관리가 필요합니다.\n";break;case"종왕격":n+="일간이 매우 강한 종왕격입니다. 기운의 방출과 절제의 균형이 핵심입니다.\n";break;case"종약격":n+="일간이 약한 종약격입니다. 보완 자원 확보와 환경 선택이 중요합니다.\n";break;default:n+="복합 구조입니다. 특정 단일 격국보다 전체 균형 해석이 중요합니다.\n"}let t=Object.keys(e.fiveElements).reduce((n,t)=>e.fiveElements[n]>=e.fiveElements[t]?n:t);return n+=`\n가장 강한 오행은 ${t}(${e.fiveElements[t]}개)이며, ${{목:"성장·확장 지향",화:"표현·추진 지향",토:"안정·중재 지향",금:"원칙·결단 지향",수:"통찰·유연 지향"}[t]} 성향이 두드러집니다.`,e.sinsal.gilsin.length&&(n+=`\n길신: ${e.sinsal.gilsin.join(", ")}`),e.sinsal.hyungsin.length&&(n+=`\n주의 신살: ${e.sinsal.hyungsin.join(", ")}`),n}({geukguk:N,fiveElements:E,sinsal:F});return{pillars:h,pillarDetails:m,dayStem:c,dayBranch:d,gongmang:y,fiveElements:E,tenGods:$,stages12:b,stemRelations:v,branchRelations:D,sals:j,currentAge:U,currentYear:o,daeun:B,seyun:I,wolun:O,advanced:{dayStrength:R,geukguk:N,yongsin:K,sinsal:F,interpretation:L}}}({fourPillars:v,normalizedBirth:y,normalizedInput:d,currentDate:j}),U=function(e){let n=L(e,m),t=new Date(e.getTime()+31968e6),r=new Date(e.getTime()+27648e5),a=new Date(e.getTime()+864e5),o=L(t,m),l=L(r,m),i=L(a,m),s=oe({year:n.year,month:n.month,day:n.day,hour:n.hour,minute:n.minute}),u=oe({year:o.year,month:o.month,day:o.day,hour:o.hour,minute:o.minute}),h=oe({year:l.year,month:l.month,day:l.day,hour:l.hour,minute:l.minute}),c=oe({year:i.year,month:i.month,day:i.day,hour:i.hour,minute:i.minute});return{now:`${n.year}-${String(n.month).padStart(2,"0")}-${String(n.day).padStart(2,"0")} ${String(n.hour).padStart(2,"0")}:${String(n.minute).padStart(2,"0")} KST`,codes:{thisYear:`${$[s.year.heavenlyStem]}${b[s.year.earthlyBranch]}`,nextYear:`${$[u.year.heavenlyStem]}${b[u.year.earthlyBranch]}`,thisMonth:`${$[s.month.heavenlyStem]}${b[s.month.earthlyBranch]}`,nextMonth:`${$[h.month.heavenlyStem]}${b[h.month.earthlyBranch]}`,today:`${$[s.day.heavenlyStem]}${b[s.day.earthlyBranch]}`,tomorrow:`${$[c.day.heavenlyStem]}${b[c.day.earthlyBranch]}`}}}(D),B={input:{year:d.year,month:d.month,day:d.day,hour:d.hour,minute:d.minute,gender:d.gender,calendar:d.calendar,leap:d.leap,timezone:d.timezone,applyLocalMeanTime:d.applyLocalMeanTime},normalized:y,solar:{...y.solar},pillars:E.pillars,pillarDetails:E.pillarDetails,dayStem:E.dayStem,dayBranch:E.dayBranch,gongmang:E.gongmang,fiveElements:E.fiveElements,tenGods:E.tenGods,stages12:E.stages12,stemRelations:E.stemRelations,branchRelations:E.branchRelations,sals:E.sals,currentAge:E.currentAge,currentYear:E.currentYear,daeun:E.daeun,seyun:E.seyun,wolun:E.wolun,advanced:E.advanced,reference:U,toMarkdown:()=>function(r){let a="",o=r.currentYear,m="남"===r.input.gender?"남성":"여성",c=r.stemRelations.length?r.stemRelations.map(e=>e.desc).join("; "):"없음",d=function(e){return["hour","day","month","year"].map(t=>[n[t],e.branchRelations.지장간[t]]).filter(([,e])=>!!e).map(([e,n])=>`${e} ${n}`).join(" / ")}(r),g=function(e){let n=[];for(let t of l){let r=u(e.branchRelations[t]);r&&n.push(`${t}: ${r}`)}return n.join(" | ")}(r),y=function(e){let n=[],t=e.stemRelations.filter(e=>"충"===e.type).map(e=>e.desc);t.length&&n.push({label:"천간 충",score:4.8*t.length,note:"의사결정/대인 충돌 가능성",detail:t.join("; ")});let r=e.stemRelations.filter(e=>"합"===e.type).map(e=>e.desc);r.length&&n.push({label:"천간 합",score:2*r.length,note:"완충/협력 가능성",detail:r.join("; ")});for(let t of i){let r=u(e.branchRelations[t.key]);if(!r)continue;let a=s(r).length;n.push({label:t.label,score:t.weight*a,note:t.note,detail:r})}return n.sort((e,n)=>n.score-e.score||e.label.localeCompare(n.label,"ko")),n}(r),f=function(e){let n=[],t=e.stemRelations.filter(e=>"충"===e.type).map(e=>e.desc);t.length&&n.push(`천간 충: ${t.join("; ")} -> 의사결정과 대인 대응에서 정면충돌을 피하고 완충 장치를 두는 것이 좋습니다.`);let r=u(e.branchRelations.충);r&&n.push(`지지 충: ${r} -> 일정 급변, 역할 충돌, 관계 긴장 국면에 대비가 필요합니다.`);let a=u(e.branchRelations.형);a&&n.push(`지지 형: ${a} -> 압박/피로 누적 구간이 생기기 쉬워 갈등 확대 전에 조정이 필요합니다.`);let o=u(e.branchRelations.파);return o&&n.push(`지지 파: ${o} -> 계획의 균열이나 기대치 차이로 인한 이탈 신호를 점검하세요.`),n.length||n.push("충/형 중심의 강한 충돌 신호는 상대적으로 약합니다. 다만 시기운(세운/월운) 중복 시 재점검이 필요합니다."),n}(r),$=r.pillarDetails.day;a+="## 기본 정보\n",a+=`- 생년월일: ${r.input.year}년 ${r.input.month}월 ${r.input.day}일 ${t(r.input.hour)}:${t(r.input.minute)}\n`,a+=`- 성별: ${m}\n`,a+=`- 역법: ${"solar"===r.input.calendar?"양력":"음력"}\n`,a+=`- 시간대: ${r.input.timezone}\n`,a+=`- 일간: ${r.dayStem} (${$.stemKo}${$.element.stem}, ${$.yinYang.stem})\n\n`,a+=`## 사주 4주 (${m})\n`,a+="| | 시주 | 일주 | 월주 | 연주 |\n",a+="|:---:|:---:|:---:|:---:|:---:|\n",a+=`| 천간 | ${e.map(e=>`${r.pillarDetails[e].stem}(${r.pillarDetails[e].stemKo})`).join(" | ")} |\n`,a+=`| 오행/음양 | ${e.map(e=>`${r.pillarDetails[e].element.stem}/${r.pillarDetails[e].yinYang.stem}`).join(" | ")} |\n`,a+=`| 지지 | ${e.map(e=>`${r.pillarDetails[e].branch}(${r.pillarDetails[e].branchKo})`).join(" | ")} |\n`,a+=`| 오행/음양 | ${e.map(e=>`${r.pillarDetails[e].element.branch}/${r.pillarDetails[e].yinYang.branch}`).join(" | ")} |\n\n`,a+="## 지장간\n",a+=`| 구분 | ${e.map(e=>`${n[e]}(${r.pillarDetails[e].branch})`).join(" | ")} |\n`,a+="|:---:|:---:|:---:|:---:|:---:|\n",a+=`| 여기 | ${e.map(e=>r.pillarDetails[e].hiddenStems.여기||"-").join(" | ")} |\n`,a+=`| 중기 | ${e.map(e=>r.pillarDetails[e].hiddenStems.중기||"-").join(" | ")} |\n`,a+=`| 정기 | ${e.map(e=>r.pillarDetails[e].hiddenStems.정기||"-").join(" | ")} |\n\n`;let b=h(r);if(a+="## 오행 분포\n",a+="| 구분 | 목 | 화 | 토 | 금 | 수 |\n",a+="|:---:|:---:|:---:|:---:|:---:|:---:|\n",a+=`| 천간 | ${b.stem.목} | ${b.stem.화} | ${b.stem.토} | ${b.stem.금} | ${b.stem.수} |\n`,a+=`| 지지 | ${b.branch.목} | ${b.branch.화} | ${b.branch.토} | ${b.branch.금} | ${b.branch.수} |\n`,a+=`| 합계 | ${r.fiveElements.목} | ${r.fiveElements.화} | ${r.fiveElements.토} | ${r.fiveElements.금} | ${r.fiveElements.수} |\n\n`,a+="## 십성 & 12운성\n",a+="| 구분 | 시주 | 일주 | 월주 | 연주 |\n",a+="|:---:|:---:|:---:|:---:|:---:|\n",a+=`| 천간십성 | ${r.tenGods.hour.stem} | ${r.tenGods.day.stem} | ${r.tenGods.month.stem} | ${r.tenGods.year.stem} |\n`,a+=`| 지지십성 | ${r.tenGods.hour.branch} | ${r.tenGods.day.branch} | ${r.tenGods.month.branch} | ${r.tenGods.year.branch} |\n`,a+=`| 봉법12운성 | ${r.stages12.bong.hour} | ${r.stages12.bong.day} | ${r.stages12.bong.month} | ${r.stages12.bong.year} |\n`,a+=`| 거법12운성 | ${r.stages12.geo.hour} | ${r.stages12.geo.day} | ${r.stages12.geo.month} | ${r.stages12.geo.year} |\n\n`,a+="## 관계 해석 근거\n",a+=`- 천간 관계: ${c}\n`,a+=`- 지장간: ${d||"없음"}\n`,a+=`- 지지 관계: ${g||"없음"}\n\n`,a+="## 관계 강도 (우선순위)\n",y.length)for(let e=0;e<y.length;e++){let n=y[e];a+=`- ${e+1}순위 ${n.label} (점수 ${n.score.toFixed(1)}): ${n.note} | ${n.detail}\n`}else a+="- 특이 관계 신호 없음\n";a+="\n",a+="## 해석 시 주의 포인트 (충/형 중심)\n";for(let e of f)a+=`- ${e}\n`;a+="\n",a+="## 사주별 신살\n",a+="| 구분 | 시주 | 일주 | 월주 | 연주 |\n",a+="|:---:|:---:|:---:|:---:|:---:|\n",a+=`| 12신살 | ${r.sals.hour.twelveSal} | ${r.sals.day.twelveSal} | ${r.sals.month.twelveSal} | ${r.sals.year.twelveSal} |\n`,a+=`| 특수신살 | ${r.sals.hour.specialSals.join(", ")||"-"} | ${r.sals.day.specialSals.join(", ")||"-"} | ${r.sals.month.specialSals.join(", ")||"-"} | ${r.sals.year.specialSals.join(", ")||"-"} |\n\n`,a+="## 공망 (空亡)\n",a+=`- 공망: ${r.gongmang.branches[0]}(${r.gongmang.branchesKo[0]}), ${r.gongmang.branches[1]}(${r.gongmang.branchesKo[1]})\n\n`,a+="## 고급 분석\n",a+=`- 일간 강약: ${"strong"===r.advanced.dayStrength.strength?"강함":"weak"===r.advanced.dayStrength.strength?"약함":"중화"} (${r.advanced.dayStrength.score})\n`,a+=`- 격국: ${r.advanced.geukguk}\n`,a+=`- 용신: ${r.advanced.yongsin.join(", ")||"-"}\n`,a+=`- 길신: ${r.advanced.sinsal.gilsin.join(", ")||"-"}\n`,a+=`- 흉신: ${r.advanced.sinsal.hyungsin.join(", ")||"-"}\n\n`,a+="## 대운\n",a+=`- 시작나이: ${r.daeun.startAge}세 (정밀 ${r.daeun.startAgePrecise.toFixed(2)}세)\n`,r.daeun.current&&(a+=`- 현재 대운: ${r.daeun.current.ganzhi} (${r.daeun.current.startAge}세~${r.daeun.current.endAge}세, 잔여 ${r.daeun.current.endAge-r.currentAge}년)\n`),a+="| 대운나이 | 간지 | 천간십성 | 지지십성 | 12운성 | 신살 |\n",a+="|:---:|:---:|:---:|:---:|:---:|:---:|\n";for(let e of r.daeun.list){let n=r.daeun.current&&e.age_range===r.daeun.current.age_range?" ★":"",t=e.sal.length?e.sal.join(", "):"-";a+=`| ${e.age_range}세${n} | ${e.ganzhi} | ${e.stemTenGod} | ${e.branchTenGod} | ${e.stage12} | ${t} |\n`}a+="\n",a+=`## 세운 (${o}년 기준)\n`,a+="| 연도 | 간지 | 천간십성 | 지지십성 | 12운성 |\n",a+="|:---:|:---:|:---:|:---:|:---:|\n";for(let e of r.seyun)a+=`| ${e.year}${e.year===o?" ★":""} | ${e.ganzhi} | ${e.tenGodStem} | ${e.tenGodBranch} | ${e.stage12} |\n`;a+="\n",a+=`## 월운 (${o}년)\n`,a+="| 월 | 간지 | 천간십성 | 지지십성 | 12운성 |\n",a+="|:---:|:---:|:---:|:---:|:---:|\n";for(let e of r.wolun)a+=`| ${e.monthName} | ${e.ganzhi} | ${e.stemTenGod} | ${e.branchTenGod} | ${e.stage12} |\n`;if(a+="\n",a+="## 계산 기준\n",r.normalized.localMeanTime){let e=r.normalized.localMeanTime;a+=`- 지역시 보정: ${e.year}-${t(e.month)}-${t(e.day)} ${t(e.hour)}:${t(e.minute)} (경도 ${e.longitude.toFixed(4)}°, ${e.offsetMinutes.toFixed(1)}분)\n`}return a+=`- 대운 기준: ${"forward"===r.daeun.basis.direction?"순행":"역행"}, 절입 ${r.daeun.basis.targetTermUtc.slice(0,16).replace("T"," ")} UTC\n\n`,a+="## 만세력\n",a+=`- 올해: ${r.reference.codes.thisYear}\n`,a+=`- 내년: ${r.reference.codes.nextYear}\n`,a+=`- 이번달: ${r.reference.codes.thisMonth}\n`,a+=`- 다음달: ${r.reference.codes.nextMonth}\n`,a+=`- 오늘: ${r.reference.codes.today}\n`,a+=`- 내일: ${r.reference.codes.tomorrow}\n`,a+=`- 오늘날짜: ${r.reference.now.split(" ")[0]}\n\n`,a+="## 해석\n",a+=`${r.advanced.interpretation}\n`,a}(B),toCompact:()=>function(n){let i=[],s=n.currentYear,m=n.pillarDetails.day,c=e,d="strong"===n.advanced.dayStrength.strength?"강":"weak"===n.advanced.dayStrength.strength?"약":"중",g="solar"===n.input.calendar?"양력":"음력";i.push("## 기본"),i.push(`${n.input.year}.${t(n.input.month)}.${t(n.input.day)} ${t(n.input.hour)}:${t(n.input.minute)} ${n.input.gender} ${g} ${n.input.timezone} 만 ${n.currentAge}세`),i.push(`일간 ${n.dayStem}(${m.stemKo})${m.element.stem}${r(m.yinYang.stem)} 강약: ${d}(${n.advanced.dayStrength.score}) 격: ${n.advanced.geukguk} 용신: ${n.advanced.yongsin.join(", ")||"-"}`),i.push(""),i.push("## 원국"),i.push(o("",["시","일","월","연"])),i.push(o("干",c.map(e=>a(n,e,"stem")))),i.push(o("支",c.map(e=>a(n,e,"branch")))),i.push(o("장간",c.map(e=>function(e,n){let t=e.pillarDetails[n].hiddenStems;return[t.여기||"-",t.중기||"-",t.정기||"-"].join(",")}(n,e)))),i.push(o("干성",c.map(e=>n.tenGods[e].stem))),i.push(o("支성",c.map(e=>n.tenGods[e].branch))),i.push(o("봉12",c.map(e=>n.stages12.bong[e]))),i.push(o("거12",c.map(e=>n.stages12.geo[e]))),i.push(o("12살",c.map(e=>n.sals[e].twelveSal))),i.push(o("특살",c.map(e=>n.sals[e].specialSals.join(",")||"-")));let y=h(n),f=e=>`목${e.목} 화${e.화} 토${e.토} 금${e.금} 수${e.수}`;i.push(""),i.push("## 오행"),i.push(`干: ${f(y.stem)} | 支: ${f(y.branch)} | 계: ${f(n.fiveElements)}`),i.push(`공망 ${n.gongmang.branches[0]}(${n.gongmang.branchesKo[0]}) ${n.gongmang.branches[1]}(${n.gongmang.branchesKo[1]})`),i.push(`길신: ${n.advanced.sinsal.gilsin.join(", ")||"-"} / 흉신: ${n.advanced.sinsal.hyungsin.join(", ")||"-"}`);let $=[],b=n.stemRelations.filter(e=>"합"===e.type),p=n.stemRelations.filter(e=>"충"===e.type);b.length&&$.push(`干합: ${b.map(e=>e.desc.replace(/ 합/,"")).join("; ")}`),p.length&&$.push(`干충: ${p.map(e=>e.desc.replace(/ 충/,"")).join("; ")}`);for(let e of l){let t=u(n.branchRelations[e]);t&&$.push(`${e}: ${t.replaceAll(` ${e}`,"")}`)}i.push(""),i.push("## 관계"),i.push($.join(" | ")||"없음"),i.push("");let w=`## 대운 ${"forward"===n.daeun.basis.direction?"순행":"역행"} 시작 ${n.daeun.startAge}세`;n.daeun.current&&(w+=` 현재 ★${n.daeun.current.ganzhi}(${n.daeun.current.startAge}~${n.daeun.current.endAge} 잔여 ${n.daeun.current.endAge-n.currentAge}년)`),i.push(w);for(let e of n.daeun.list){let t=n.daeun.current&&e.age_range===n.daeun.current.age_range?"★":" ",r=e.sal.length?e.sal.join(","):"-";i.push(`${t}${e.startAge}(${e.startYear}) ${e.ganzhi} ${e.stemTenGod}/${e.branchTenGod} ${e.stage12} ${r}`)}i.push(""),i.push(`## 세운 ${s} 기준`);for(let e of n.seyun)i.push(`${e.year===s?"★":" "}${e.year} ${e.ganzhi} ${e.tenGodStem}/${e.tenGodBranch} ${e.stage12}`);i.push(""),i.push(`## 월운 ${s}`);for(let e of n.wolun)i.push(`${e.month}월 ${e.ganzhi} ${e.stemTenGod}/${e.branchTenGod} ${e.stage12}`);let S=n.reference.codes;return i.push(""),i.push("## 만세력"),i.push(`이달 ${S.thisMonth} 다음 ${S.nextMonth} 오늘 ${S.today} 내일 ${S.tomorrow} (${n.reference.now.split(" ")[0]})`),i.join("\n")}(B)};return B}
+return{calculateSaju:je,lunarToSolar:J,solarToLunar:Q};
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const picked = name => document.querySelector(`input[name=${name}]:checked`)?.value;
+const HANJA = { 목: "木", 화: "火", 토: "土", 금: "金", 수: "水" };
+const NATURE = { 목: "나무", 화: "불", 토: "흙", 금: "쇠", 수: "물" };
+const KO = Object.fromEntries([..."甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥"]
+  .map((c, i) => [c, "갑을병정무기경신임계자축인묘진사오미신유술해"[i]]));
+const withKo = s => `${s}(${[...s].map(c => KO[c] || c).join("")})`;
+
+function showError(message, field) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+  $("result").hidden = true;
+  if (field) field.focus();
+}
+
+document.querySelectorAll("input[name=calendar]").forEach(r => r.addEventListener("change", () => {
+  const lunar = picked("calendar") === "lunar";
+  $("leapBox").hidden = !lunar;
+  if (!lunar) $("leap").checked = false;
+}));
+
+$("noTime").addEventListener("change", () => { $("time").disabled = $("noTime").checked; });
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  $("error").hidden = true;
+
+  for (const [id, name, min, max] of [["year", "태어난 해", 1900, 2099], ["month", "월", 1, 12], ["day", "일", 1, 31]]) {
+    const v = $(id).valueAsNumber;
+    if (!Number.isInteger(v) || v < min || v > max) return showError(`${name}: ${min}부터 ${max} 사이의 숫자를 넣어 주세요.`, $(id));
+  }
+  const noTime = $("noTime").checked;
+  if (!noTime && !$("time").value) return showError("태어난 시각을 넣거나 '모름'을 골라 주세요.", $("time"));
+  if (!picked("gender")) return showError("성별을 골라 주세요.", document.querySelector("input[name=gender]"));
+
+  // 시각을 모르면 낮 12시로 두고 계산하되, 시주는 결과에서 뺍니다.
+  const [hour, minute] = noTime ? [12, 0] : $("time").value.split(":").map(Number);
+  const input = {
+    year: $("year").valueAsNumber, month: $("month").valueAsNumber, day: $("day").valueAsNumber,
+    hour, minute, gender: picked("gender"), calendar: picked("calendar"), leap: $("leap").checked, unknownHour: noTime,
+  };
+
+  let r, termDay = false;
+  try {
+    r = ssaju.calculateSaju(input);
+    if (noTime) { // 그날 안에 절기가 바뀌면 연주나 월주가 시각에 따라 달라집니다.
+      const [a, b] = [[0, 0], [23, 59]].map(([h, m]) => ssaju.calculateSaju({ ...input, hour: h, minute: m }).pillars);
+      termDay = a.year !== b.year || a.month !== b.month;
+    }
+  } catch (err) {
+    const m = String(err.message);
+    if (m.includes("leap month mismatch")) return showError("그 해의 그 달은 윤달이 아닙니다. 윤달 표시를 확인해 주세요.", $("leap"));
+    if (m.includes("invalid")|| m.includes("lunar day")) return showError("달력에 없는 날짜입니다. 월과 일을 확인해 주세요.", $("day"));
+    return showError("계산하지 못했습니다. 입력한 내용을 확인해 주세요.");
+  }
+  if (new Date(r.daeun.basis.birthUtc) - (noTime ? 432e5 : 0) > new Date()) return showError("아직 오지 않은 날짜입니다. 태어난 날을 확인해 주세요.", $("year"));
+  render(r, noTime, termDay);
+});
+
+// 공유하기: 사이트 주소만 보냅니다. 생년월일과 풀이 결과는 담지 않습니다.
+$("result").addEventListener("click", async e => {
+  if (e.target.id !== "share") return;
+  const url = "https://saju4-alpha.vercel.app/";
+  if (navigator.share) {
+    try { await navigator.share({ title: "사주 계산기 · 뇌샘 물길 풀이", url }); return; }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); $("shared").textContent = "주소를 복사했습니다. 카톡 대화방에 붙여 넣으세요."; }
+  catch { $("shared").textContent = `이 주소를 복사해 보내세요: ${url}`; }
+});
+
+// 뇌샘 물길 풀이: 오행 개수를 뇌샘(뇌실)의 물길에 빗댄 문화·오락 콘텐츠. 건강 상태를 나타내지 않습니다.
+const SPRING_SVG = `<svg viewBox="0 0 380 460" role="img" aria-label="정면 그림. 4뇌샘의 물이 좌우와 뒤쪽 출구로 나와 뇌 위쪽과 척수 둘레로 퍼진다. 빨간 동맥은 맥락얼기로 들어가고, 보라색 정맥은 머리 꼭대기에서 물을 받아 내려간다.">
+<defs><marker id="flowArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.500" markerHeight="4.500" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#d85a30"/></marker></defs>
+<path d="M146 14A119 114 0 0 1 249 128Q249 250 205 300Q196 312 196 440" fill="none" stroke="#7A5BC7" stroke-width="5"/><path class="flow ve" d="M146 14A119 114 0 0 1 249 128Q249 250 205 300Q196 312 196 440" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 7"/><path d="M114 14A119 114 0 0 0 11 128Q11 250 55 300Q64 312 64 440" fill="none" stroke="#7A5BC7" stroke-width="5"/><path class="flow ve" d="M114 14A119 114 0 0 0 11 128Q11 250 55 300Q64 312 64 440" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 7"/><g fill="#B5D4F4"><ellipse cx="130" cy="130" rx="112" ry="105"/><ellipse cx="130" cy="228" rx="84" ry="52"/><rect x="104" y="230" width="52" height="220" rx="20"/></g>
+<g fill="#F4C0D1"><ellipse cx="80" cy="128" rx="48" ry="82"/><ellipse cx="180" cy="128" rx="48" ry="82"/><ellipse cx="130" cy="155" rx="30" ry="36"/></g>
+<ellipse cx="130" cy="226" rx="60" ry="28" fill="#ED93B1"/>
+<path d="M114 175L146 175L148 250L140 278L140 425Q130 435 120 425L120 278L112 250Z" fill="#ED93B1"/>
+<path d="M90 440L90 205Q90 186 76 178" fill="none" stroke="#B3122E" stroke-width="5"/><path class="flow ar" d="M90 440L90 205Q90 186 76 178" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 7"/><path d="M170 440L170 205Q170 186 184 178" fill="none" stroke="#B3122E" stroke-width="5"/><path class="flow ar" d="M170 440L170 205Q170 186 184 178" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 7"/><g fill="none" stroke="#185FA5" stroke-linecap="round"><path d="M122 112Q96 92 78 122Q60 155 74 180" stroke-width="13"/><path d="M138 112Q164 92 182 122Q200 155 186 180" stroke-width="13"/><path d="M122 114L130 132L138 114" stroke-width="5"/><path d="M130 166L130 208" stroke-width="7"/><path d="M130 258L130 420" stroke-width="2"/><path d="M112 228L78 244" stroke-width="10"/><path d="M148 228L182 244" stroke-width="10"/></g>
+<ellipse cx="130" cy="149" rx="6" ry="21" fill="#185FA5"/><path d="M130 202L154 228L130 262L106 228Z" fill="#185FA5"/>
+<path d="M74 179Q64 160 67 147" fill="none" stroke="#F0556A" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7"/><path d="M186 179Q196 160 193 147" fill="none" stroke="#F0556A" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7"/><path d="M130 133L130 134" fill="none" stroke="#F0556A" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7"/><path d="M130 208L130 209" fill="none" stroke="#F0556A" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7"/><path class="flow wa" d="M68 142Q72 128 78 122Q96 92 122 112L130 132" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/><path class="flow wa" d="M192 142Q188 128 182 122Q164 92 138 112L130 132" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/><path class="flow wa" d="M130 134L130 216" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 6"/>
+<g fill="none" stroke="#D85A30" stroke-width="3" stroke-dasharray="8 4" marker-end="url(#flowArrow)">
+<path class="flow or" marker-end="url(#flowArrow)" d="M58 246Q53 236 54 222Q54 208 49 196Q23 170 23 128A107 98 0 0 1 120 31"/>
+<path class="flow or" marker-end="url(#flowArrow)" d="M202 246Q207 236 206 222Q206 208 211 196Q237 170 237 128A107 98 0 0 0 140 31"/>
+<path class="flow or" marker-end="url(#flowArrow)" d="M112 288L112 428"/><path class="flow or" marker-end="url(#flowArrow)" d="M148 288L148 428"/></g>
+<g stroke="#412402" stroke-width="8"><path d="M118 226L75 246"/><path d="M142 226L185 246"/><path d="M130 234L130 266"/></g>
+<g fill="#FAC775" stroke="#412402" stroke-width="1.5"><path d="M79 254L60 253L72 238Z"/><path d="M181 254L200 253L188 238Z"/><path d="M121 265L139 265L130 283Z"/></g>
+<g stroke="#FAC775" stroke-width="5"><path d="M118 226L74 246.500"/><path d="M142 226L186 246.500"/><path d="M130 234L130 268"/></g>
+<g stroke="#878787" stroke-width=".8" stroke-dasharray="3 2"><path d="M149 12L256 20"/><path d="M233 98L256 80"/><path d="M192 124L256 126"/><path d="M140 150L256 153"/><path d="M196 162L256 172"/><path d="M173 428L256 432"/><path d="M134 188L256 192"/><path d="M152 227L256 225"/><path d="M202 253L256 258"/><path d="M140 273L256 291"/><path d="M131 340L256 342"/><path d="M154 398L256 398"/></g>
+<g fill="#B5D4F4" stroke="#7A5BC7" stroke-width="1.5"><circle cx="120" cy="24" r="5"/><circle cx="140" cy="24" r="5"/></g><ellipse cx="130" cy="13" rx="19" ry="9" fill="#7A5BC7"/><g fill="#fff" stroke="#042C53" stroke-width="1.5"><circle cx="182" cy="122" r="10"/><circle cx="78" cy="122" r="10"/><circle cx="130" cy="149" r="10"/><circle cx="130" cy="221" r="10"/></g>
+<text class="n" x="182" y="127">1</text><text class="n" x="78" y="127">2</text><text class="n" x="130" y="154">3</text><text class="n" x="130" y="226">4</text>
+<text x="260" y="25">위시상정맥굴</text><text x="260" y="85">거미막밑공간</text><text class="b" x="260" y="131">1·2뇌샘(가쪽)</text><text class="b" x="260" y="158">3뇌샘</text><text x="260" y="177">맥락얼기</text><text class="b" x="260" y="437">동맥</text><text class="b" x="24" y="437">정맥</text><text x="260" y="197">중간뇌수도관</text><text class="b" x="260" y="230">4뇌샘</text><text x="260" y="263">가쪽구멍 출구</text><text x="260" y="296">정중구멍 출구</text><text x="260" y="347">척수중심관</text><text x="260" y="403">척수 둘레의 물</text>
+</svg>`;
+const SPRINGS = {
+  well: ["샘솟음", "수 기운(신장·골수·뇌의 상징)과 금 기운", ["잔잔히 고이는 옹달샘의 상입니다. 천천히 채우는 결입니다.", "마르지도 넘치지도 않는 샘의 상입니다.", "깊고 넉넉한 샘의 상입니다. 깊은 곳에서 솟는 결입니다."], "3뇌샘 자리에 맑은 물이 천천히 고인다고 떠올리며 5분 머뭅니다."],
+  push: ["미는 힘", "화 기운(심장·혈맥의 상징)과 목 기운", ["조용히 흐르는 물의 상입니다. 은근하게 오래 가는 결입니다.", "고르게 미는 물결의 상입니다.", "힘차게 밀어 올리는 물의 상입니다. 앞으로 나서는 결입니다."], "가슴의 따뜻함이 머리로 번진다고 떠올리며 편안하게 10분 걷습니다."],
+  path: ["물길", "목 기운(간·근육의 상징)과 수 기운", ["돌 사이를 돌아가는 물길의 상입니다. 신중하게 길을 고르는 결입니다.", "막힘없이 이어지는 물길의 상입니다.", "넓게 트인 물길의 상입니다. 뻗어 나가는 결입니다."], "4초 들이쉬고 6초 내쉬는 숨을 5분 합니다. 숨은 참지 않습니다."],
+  draw: ["거둠", "토 기운(비위의 상징)과 금 기운(폐의 상징)", ["흘려보내는 데 익숙한 물의 상입니다. 가볍게 놓아주는 결입니다.", "들고 남이 고른 물의 상입니다.", "잘 거두어 갈무리하는 물의 상입니다. 마무리를 챙기는 결입니다."], "물이 온몸으로 돌아간다고 떠올리며 내쉬는 숨을 5분 지켜봅니다."],
+};
+
+// 오행 개수 → 지수. 가중치를 바꾸려면 여기만 고치면 됩니다.
+function springScores(count) {
+  const sum = Object.values(count).reduce((x, y) => x + y, 0);
+  const [mok, hwa, to, geum, su] = [..."목화토금수"].map(k => count[k] / sum * 100);
+  return {
+    well: su * .6 + geum * .4,
+    push: hwa * .7 + mok * .3,
+    path: mok * .6 + su * .4,
+    draw: to * .5 + geum * .5,
+    balance: 100 - [mok, hwa, to, geum, su].reduce((x, y) => x + Math.abs(y - 20), 0) / 1.6,
+  };
+}
+
+function springHtml(count) {
+  const v = springScores(count), keys = Object.keys(SPRINGS);
+  const low = keys.reduce((x, k) => v[k] < v[x] ? k : x);
+  const allEven = keys.every(k => v[k] >= 15 && v[k] <= 25); // 모두 "고름"
+  const speed = keys.map(k => `--${k}:${Math.min(5, Math.max(.7, 32 / Math.max(v[k], 1))).toFixed(2)}s`).join(";");
+  const rows = keys.map(k => {
+    const [name, from, texts] = SPRINGS[k], b = v[k] < 15 ? 0 : v[k] > 25 ? 2 : 1;
+    return `<div><dt>${name}<b>${Math.round(v[k])} · ${["옅음", "고름", "짙음"][b]}</b></dt><dd>${texts[b]}<small>${from}</small></dd></div>`;
+  }).join("");
+  return `<h2>뇌샘 물길 풀이</h2>
+    <p class="sub">다섯 기운을 뇌샘(뇌실)의 물길에 빗댄 문화·오락 콘텐츠입니다. 실제 장기나 뇌의 크기·기능·건강 상태를 나타내지 않습니다.</p>
+    <div class="spring" style="${speed}">${SPRING_SVG}
+    <p class="sub">점선이 빠를수록 기운이 짙습니다. 빨강은 미는 힘, 하양은 샘솟음, 주황은 물길, 보라는 거둠입니다.</p></div>
+    <dl class="springs">${rows}
+      <div><dt>균형<b>${Math.round(v.balance)}점</b></dt><dd>다섯 기운이 비슷할수록 100점에 가깝습니다.<small>낮으면 색깔이 뚜렷하다는 뜻입니다. 위의 네 지수는 20이 보통입니다.</small></dd></div>
+      <div><dt>어울리는 명상</dt><dd>가장 ${allEven ? "낮은" : "옅은"} '${SPRINGS[low][0]}'에 맞춰, ${SPRINGS[low][3]}</dd></div>
+    </dl>`;
+}
+
+function render(r, noTime, termDay) {
+  const char = (ch, ko, el, god) =>
+    `<div class="char"><b lang="zh-Hant" style="color:var(--${el})">${ch}</b><span>${ko} · ${NATURE[el]}</span><small>${god}</small></div>`;
+  const pillars = [["hour", "시주"], ["day", "일주"], ["month", "월주"], ["year", "연주"]].map(([k, name]) => {
+    if (noTime && k === "hour") return `<div class="pillar"><h3>${name}</h3><span class="empty">모름</span></div>`;
+    const p = r.pillarDetails[k], g = r.tenGods[k];
+    return `<div class="pillar${k === "day" ? " me" : ""}"><h3>${name}</h3>` +
+      char(p.stem, p.stemKo, p.element.stem, k === "day" ? "나" : g.stem) +
+      char(p.branch, p.branchKo, p.element.branch, g.branch) + `</div>`;
+  }).join("");
+
+  const bars = Object.entries(r.fiveElements).map(([el, n]) =>
+    `<li><span>${el}(${HANJA[el]})</span><span class="track"><i style="width:${n / (noTime ? 6 : 8) * 100}%;background:var(--${el})"></i></span><span>${n}개</span></li>`).join("");
+
+  const d = r.pillarDetails.day, a = r.advanced, s = r.solar;
+  const strength = { strong: "강한 편", neutral: "중간", weak: "약한 편" }[a.dayStrength.strength];
+  const reading = a.interpretation.split("\n").filter(x => x && !/^(길신|주의 신살)/.test(x)).join(" ");
+  const time = noTime ? "시각 모름" : `${String(r.input.hour).padStart(2, "0")}:${String(r.input.minute).padStart(2, "0")}`;
+  const lunar = r.input.calendar === "lunar"
+    ? ` (음력 ${r.input.year}년 ${r.input.leap ? "윤" : ""}${r.input.month}월 ${r.input.day}일)` : "";
+
+  const daeun = r.daeun.list.map(x =>
+    `<tr${x === r.daeun.current ? ' class="now" aria-current="true"' : ""}><td>${x.startAge}~${x.endAge}세${x === r.daeun.current ? " (현재)" : ""}</td><td>${x.startYear}년부터</td><td>${withKo(x.ganzhi)}</td><td>${x.stemTenGod} · ${x.branchTenGod}</td></tr>`).join("");
+
+  $("result").innerHTML = `
+    <h2>사주팔자</h2>
+    <p class="sub">양력 ${s.year}년 ${s.month}월 ${s.day}일 ${time}${lunar} · ${r.input.gender} · 만 ${r.currentAge}세</p>
+    <div class="pillars">${pillars}</div>
+
+    <h2>오행 분포</h2>
+    <p class="sub">위의 ${noTime ? "여섯" : "여덟"} 글자를 다섯 기운으로 나누어 센 개수입니다.</p>
+    <ul class="bars">${bars}</ul>
+
+    <h2>풀이</h2>
+    <dl>
+      <div><dt>나를 뜻하는 글자</dt><dd>${d.stem}(${d.stemKo}) · ${d.yinYang.stem}의 ${NATURE[d.element.stem]}<small>일주의 윗글자(일간)이며, 다른 글자는 이 글자와의 관계로 봅니다.</small></dd></div>
+      <div><dt>나의 기운</dt><dd>${strength}<small>ssaju 자체 점수 ${a.dayStrength.score}점 (70점 이상 강함, 30점 이하 약함)</small></dd></div>
+      <div><dt>전체 짜임(격국)</dt><dd>${a.geukguk}</dd></div>
+      <div><dt>도움이 되는 글자(용신)</dt><dd>${a.yongsin.map(withKo).join(", ")}</dd></div>
+      <div><dt>한 줄 풀이</dt><dd>${reading}</dd></div>
+    </dl>
+
+    ${springHtml(r.fiveElements)}
+
+    <h2>대운</h2>
+    <p class="sub">10년마다 바뀌는 큰 흐름입니다. 나이는 만 나이입니다.</p>
+    <table><thead><tr><th>나이</th><th>시작</th><th>간지</th><th>관계(십성)</th></tr></thead><tbody>${daeun}</tbody></table>
+
+    <h2>계산 기준</h2>
+    <ul class="notes">
+      <li>한국 시각으로 입력한 시각을 그대로 씁니다. 출생지에 따른 시차와 서머타임은 시주에서 보정하지 않습니다.</li>
+      <li>밤 11시~12시 출생은 날짜(일주)는 그대로 두고, 시주만 다음 날 기준으로 계산합니다. 이 기준은 사주를 보는 곳마다 다를 수 있습니다.</li>
+      ${noTime ? `<li>태어난 시각을 몰라 시주를 비워 두고, 오행 개수와 풀이, 뇌샘 물길 풀이를 여섯 글자로만 계산했습니다. 대운의 시작 나이는 낮 12시에 태어난 것으로 보고 계산했습니다.</li>` : ""}
+      ${termDay ? `<li>이날은 절기가 바뀌는 날이라, 태어난 시각에 따라 월주나 연주가 달라질 수 있습니다. 여기서는 낮 12시를 기준으로 했습니다.</li>` : ""}
+      <li>강약·격국·용신은 ssaju의 간단한 규칙으로 정한 값이라 전문가 풀이와 다를 수 있습니다. 재미와 참고용으로 봐 주세요.</li>
+    </ul>
+    <button type="button" class="share" id="share">친구에게 공유하기</button>
+    <p class="sub shared" id="shared" role="status"></p>`;
+  $("result").hidden = false;
+  $("result").focus({ preventScroll: true });
+  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+</script>
+</body>
+</html>
